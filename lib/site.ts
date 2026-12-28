@@ -15,7 +15,7 @@ export const site = {
   /** Share of a preorder paid in advance by bKash or Nagad. */
   preorderDepositPct: 30,
   /** Flash sale: products with a compareAtPrice show in a countdown section until this time. Set to null to hide it. */
-  flashSaleEndsAt: null as string | null,
+  flashSaleEndsAt: "2027-01-05T23:59:00+06:00" as string | null,
   bkash: "01932820068",
   nagad: "01932820068",
 };

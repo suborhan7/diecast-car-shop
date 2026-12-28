@@ -6,21 +6,57 @@ import type { Product } from "@/lib/types";
 import { CarArt } from "./CarArt";
 
 type Pt = { x: number; y: number };
-const dist = (a: { clientX: number; clientY: number }, b: { clientX: number; clientY: number }) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+type View = { s: number; x: number; y: number };
+const MAX = 4;
+const mid = (a: Pt, b: Pt): Pt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const gap = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
+const pts = (l: React.TouchList): Pt[] => Array.from({ length: l.length }, (_, k) => ({ x: l[k].clientX, y: l[k].clientY }));
 
-/** Full-screen photo viewer: swipe between photos, pinch or double-tap to zoom, drag to look around. */
+/**
+ * Full-screen photo viewer: swipe between photos, pinch (around your fingers) or double-tap to zoom,
+ * drag to look around. Moves are written straight to the image's transform, so they track the finger
+ * without lag, and ease into place when you let go.
+ */
 function Lightbox({ product, start, onClose }: { product: Product; start: number; onClose: () => void }) {
   const [i, setI] = useState(start);
-  const [scale, setScale] = useState(1);
-  const [pan, setPan] = useState<Pt>({ x: 0, y: 0 });
-  const g = useRef<{ d0: number; s0: number; p0: Pt; t0: Pt; lastTap: number; moved: boolean }>({
-    d0: 0, s0: 1, p0: { x: 0, y: 0 }, t0: { x: 0, y: 0 }, lastTap: 0, moved: false,
-  });
+  const stage = useRef<HTMLDivElement>(null);
+  const img = useRef<HTMLDivElement>(null);
+  const v = useRef<View>({ s: 1, x: 0, y: 0 });
+  const g = useRef({ mode: "" as "" | "pan" | "pinch" | "swipe", from: { s: 1, x: 0, y: 0 } as View, p0: [] as Pt[], lastTap: 0, tapAt: { x: 0, y: 0 }, moved: false });
   const n = product.images.length;
+
+  const paint = (eased: boolean) => {
+    const el = img.current;
+    if (!el) return;
+    el.style.transition = eased ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "none";
+    el.style.transform = `translate3d(${v.current.x}px, ${v.current.y}px, 0) scale(${v.current.s})`;
+  };
+  // Keep the zoomed photo from sliding off screen.
+  const clamp = (t: View): View => {
+    const st = stage.current?.getBoundingClientRect();
+    const im = img.current;
+    if (!st || !im) return t;
+    const w = im.offsetWidth * t.s;
+    const h = im.offsetHeight * t.s;
+    const mx = Math.max(0, (w - st.width) / 2);
+    const my = Math.max(0, (h - st.height) / 2);
+    return { s: t.s, x: Math.min(mx, Math.max(-mx, t.x)), y: Math.min(my, Math.max(-my, t.y)) };
+  };
+  // Zoom to scale s while keeping the screen point c fixed under the finger.
+  const zoomAt = (from: View, s: number, c: Pt): View => {
+    const st = stage.current!.getBoundingClientRect();
+    const cx = c.x - (st.left + st.width / 2);
+    const cy = c.y - (st.top + st.height / 2);
+    const k = s / from.s;
+    return { s, x: cx - (cx - from.x) * k, y: cy - (cy - from.y) * k };
+  };
+  const reset = (eased = true) => {
+    v.current = { s: 1, x: 0, y: 0 };
+    paint(eased);
+  };
   const go = (d: number) => {
     setI((c) => (c + d + n) % n);
-    setScale(1);
-    setPan({ x: 0, y: 0 });
+    reset(false);
   };
 
   useEffect(() => {
@@ -38,62 +74,92 @@ function Lightbox({ product, start, onClose }: { product: Product; start: number
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const toggleZoom = (c: Pt) => {
+    v.current = v.current.s > 1.05 ? { s: 1, x: 0, y: 0 } : clamp(zoomAt(v.current, 2.5, c));
+    paint(true);
+  };
+
   return (
     <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${product.name} photos`}>
       <button className="lightbox-close" onClick={onClose} aria-label="Close photos">
         ✕
       </button>
       <div
+        ref={stage}
         className="lightbox-stage"
         onTouchStart={(e) => {
           const s = g.current;
+          const p = pts(e.touches);
+          s.from = { ...v.current };
+          s.p0 = p;
           s.moved = false;
-          if (e.touches.length === 2) {
-            s.d0 = dist(e.touches[0], e.touches[1]);
-            s.s0 = scale;
-          } else {
-            s.t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-            s.p0 = pan;
-          }
+          s.mode = p.length >= 2 ? "pinch" : v.current.s > 1.01 ? "pan" : "swipe";
+          if (img.current) img.current.style.transition = "none";
         }}
         onTouchMove={(e) => {
           const s = g.current;
+          const p = pts(e.touches);
+          if (p.length >= 2 && s.mode !== "pinch") {
+            s.mode = "pinch";
+            s.from = { ...v.current };
+            s.p0 = p;
+          }
+          // Ignore the tiny wobble of a finger during a tap.
+          if (s.mode !== "pinch" && !s.moved && p.length === 1 && s.p0.length && gap(p[0], s.p0[0]) < 8) return;
           s.moved = true;
-          if (e.touches.length === 2 && s.d0) {
-            setScale(Math.min(4, Math.max(1, (s.s0 * dist(e.touches[0], e.touches[1])) / s.d0)));
-          } else if (e.touches.length === 1 && scale > 1) {
-            setPan({ x: s.p0.x + e.touches[0].clientX - s.t0.x, y: s.p0.y + e.touches[0].clientY - s.t0.y });
+          if (s.mode === "pinch" && p.length >= 2 && s.p0.length >= 2) {
+            const ratio = gap(p[0], p[1]) / gap(s.p0[0], s.p0[1]);
+            // A little give past the limits, settled on release.
+            const raw = s.from.s * ratio;
+            const sc = raw > MAX ? MAX + (raw - MAX) * 0.25 : raw < 1 ? 1 - (1 - raw) * 0.4 : raw;
+            const c0 = mid(s.p0[0], s.p0[1]);
+            const c1 = mid(p[0], p[1]);
+            const z = zoomAt(s.from, sc, c0);
+            v.current = { s: sc, x: z.x + c1.x - c0.x, y: z.y + c1.y - c0.y };
+            paint(false);
+          } else if (s.mode === "pan" && p.length === 1) {
+            v.current = { s: s.from.s, x: s.from.x + p[0].x - s.p0[0].x, y: s.from.y + p[0].y - s.p0[0].y };
+            paint(false);
+          } else if (s.mode === "swipe" && p.length === 1 && n > 1) {
+            v.current = { s: 1, x: (p[0].x - s.p0[0].x) * 0.6, y: 0 };
+            paint(false);
           }
         }}
         onTouchEnd={(e) => {
           const s = g.current;
-          if (e.touches.length > 0) return;
+          if (e.touches.length > 0) {
+            // One finger lifted mid-pinch: carry on as a pan from here.
+            s.mode = "pan";
+            s.from = { ...v.current };
+            s.p0 = pts(e.touches);
+            return;
+          }
           const t = e.changedTouches[0];
-          const dx = t.clientX - s.t0.x;
-          if (s.d0) {
-            s.d0 = 0;
-            if (scale <= 1.05) {
-              setScale(1);
-              setPan({ x: 0, y: 0 });
+          const dx = s.p0.length ? t.clientX - s.p0[0].x : 0;
+          if (!s.moved) {
+            const now = Date.now();
+            const here = { x: t.clientX, y: t.clientY };
+            if (now - s.lastTap < 300 && gap(here, s.tapAt) < 40) {
+              toggleZoom(here);
+              s.lastTap = 0;
+            } else {
+              s.lastTap = now;
+              s.tapAt = here;
             }
             return;
           }
-          if (scale === 1 && s.moved && Math.abs(dx) > 50 && n > 1) return go(dx < 0 ? 1 : -1);
-          if (!s.moved) {
-            const now = Date.now();
-            if (now - s.lastTap < 300) {
-              setScale((c) => (c > 1 ? 1 : 2.5));
-              setPan({ x: 0, y: 0 });
-              s.lastTap = 0;
-            } else s.lastTap = now;
+          if (s.mode === "swipe") {
+            if (Math.abs(dx) > 60 && n > 1) go(dx < 0 ? 1 : -1);
+            else reset();
+            return;
           }
+          const sc = Math.min(MAX, Math.max(1, v.current.s));
+          v.current = sc <= 1.02 ? { s: 1, x: 0, y: 0 } : clamp({ ...v.current, s: sc });
+          paint(true);
         }}
-        onDoubleClick={() => {
-          setScale((c) => (c > 1 ? 1 : 2.5));
-          setPan({ x: 0, y: 0 });
-        }}
+        onDoubleClick={(e) => toggleZoom({ x: e.clientX, y: e.clientY })}
       >
-        <div className="lightbox-img" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}>
+        <div ref={img} className="lightbox-img">
           <CarArt product={product} index={i} sizes="100vw" priority />
         </div>
       </div>

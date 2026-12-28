@@ -15,6 +15,7 @@
     "body": "coupe",
     "scale": "1:64",
     "price": 599,
+    "compareAtPrice": 699,
     "condition": {
       "score": 10,
       "packaging": "Sealed - Mint Card",
@@ -181,6 +182,7 @@
     "body": "coupe",
     "scale": "1:64",
     "price": 1980,
+    "compareAtPrice": 2350,
     "condition": {
       "score": 10,
       "packaging": "Sealed - Mint Card",
@@ -205,6 +207,7 @@
     "body": "coupe",
     "scale": "1:64",
     "price": 799,
+    "compareAtPrice": 949,
     "condition": {
       "score": 10,
       "packaging": "Sealed - Mint Card",
@@ -232,6 +235,7 @@
     "body": "muscle",
     "scale": "1:64",
     "price": 449,
+    "compareAtPrice": 549,
     "condition": {
       "score": 10,
       "packaging": "Sealed - Mint Card",
@@ -364,6 +368,7 @@
     "body": "coupe",
     "scale": "1:64",
     "price": 2799,
+    "compareAtPrice": 3299,
     "condition": {
       "score": 10,
       "packaging": "Sealed - Mint Card",
@@ -418,6 +423,7 @@
     "body": "coupe",
     "scale": "1:64",
     "price": 449,
+    "compareAtPrice": 499,
     "condition": {
       "score": 10,
       "packaging": "Sealed - Mint Card",

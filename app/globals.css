@@ -685,5 +685,58 @@ input, select { font: inherit; }
 .quick-fill-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 [data-theme="dark"] .quick-fill textarea { background: var(--well); }
 
-/* Dark header keeps the original violet + emerald look (shifty's pick) while the page uses ultraviolet + cyan. */
-[data-theme="dark"] .header { --accent: #b57bff; --accent-deep: #7c3aed; --glow: 181, 123, 255; --hi: #34d399; --bg: #0c0912; }
+/* ---- Theme (shifty's pick, Dec 28): light mode = Hot Track (track blue, flame orange, stripe yellow); dark mode = Midnight Amber (navy, amber, gold) ---- */
+:root {
+  --bg: #fff8ec;
+  --surface: #ffffff;
+  --ink: #14213d;
+  --muted: #4b556b;
+  --line: #e8dcc4;
+  --tint: #ffe9c2;
+  --accent: #1e3a8a;
+  --accent-bright: #f97316;
+  --accent-hover: #172e6e;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6ecfb;
+  --hi: #c2410c;
+  --dark: #1e3a8a;
+}
+.btn-primary { background: #f97316; border-color: #f97316; color: #1a0a00; }
+.btn-primary:hover:not(:disabled) { background: #fb8a3c; border-color: #fb8a3c; }
+.logo-a { color: var(--ink); }
+.logo-b { color: #c2410c; }
+.hero { background: radial-gradient(1200px 500px at 80% 20%, #2a4bb0 0%, var(--dark) 60%); }
+:root:not([data-theme="dark"]) .card { border: 2px solid #1e3a8a; box-shadow: 4px 4px 0 #1e3a8a; }
+:root:not([data-theme="dark"]) .card:hover { box-shadow: 6px 6px 0 #1e3a8a; }
+:root:not([data-theme="dark"]) .price, :root:not([data-theme="dark"]) .pdp-price { color: #1e3a8a; }
+:root:not([data-theme="dark"]) .tag-sale { background: #facc15; color: #14213d; }
+
+:root[data-theme="dark"] {
+  --bg: #0b1220;
+  --surface: #121b2d;
+  --tint: #1a2540;
+  --well: #0d1526;
+  --dark: #070c17;
+  --line: #24304a;
+  --ring: #34415f;
+  --ink: #eef2f8;
+  --ink-soft: #cdd5e3;
+  --muted: #93a0b5;
+  --accent: #ffb020;
+  --accent-bright: #ffb020;
+  --accent-hover: #ffc54d;
+  --accent-deep: #d98a00;
+  --accent-ink: #1a1200;
+  --glow: 255, 176, 32;
+  --glow-bg: #14213f;
+  --hi: #ffc54d;
+  --blue: #5fe3f0;
+  --band-1: #14213f;
+  --band-2: #3d2a06;
+}
+[data-theme="dark"] .header { --accent: #ffb020; --accent-deep: #d98a00; --glow: 255, 176, 32; --hi: #5fe3f0; --bg: #0a1020; }
+[data-theme="dark"] .logo-a { color: #ffffff; }
+[data-theme="dark"] .logo-b { color: #ffc54d; }
+[data-theme="dark"] .bar { background: #14213f; color: #ffe2a6; }
+[data-theme="dark"] .price, [data-theme="dark"] .pdp-price { color: #ffc54d; }
+[data-theme="dark"] .card { background: linear-gradient(180deg, #1a2540 0%, var(--surface) 55%); }

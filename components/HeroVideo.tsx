@@ -70,11 +70,19 @@ export function HeroVideo({ count }: { count: number }) {
   const [phase, setPhase] = useState<"video" | "race">("video");
   const [lights, setLights] = useState(0);
   const [go, setGo] = useState(false);
+  const [still, setStill] = useState(false);
 
   // Pick the wide or tall cut for this screen; the poster shows until then.
   useEffect(() => {
     const small = window.matchMedia("(max-width: 700px)");
     const pick = () => setSize(small.matches ? "810x1080" : "1920");
+    // On data saver or a slow connection, keep the still poster and skip the video download.
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (net?.saveData || /(^|-)2g$|^3g$/.test(net?.effectiveType ?? "")) {
+      setStill(true);
+      setSize(small.matches ? "810x1080" : "1920");
+      return;
+    }
     pick();
     small.addEventListener("change", pick);
     return () => small.removeEventListener("change", pick);
@@ -82,10 +90,10 @@ export function HeroVideo({ count }: { count: number }) {
 
   useEffect(() => {
     const v = video.current;
-    if (!v || !size) return;
+    if (!v || !size || still) return;
     v.load();
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.play().catch(() => {});
-  }, [size]);
+  }, [size, still]);
 
   // The race: lights come on one by one, go out, cars launch, then the video starts again.
   useEffect(() => {
@@ -148,13 +156,13 @@ export function HeroVideo({ count }: { count: number }) {
           ref={video}
           muted
           playsInline
-          autoPlay
-          preload="auto"
+          autoPlay={!still}
+          preload={still ? "none" : "metadata"}
           onEnded={() => setPhase("race")}
           poster={size === "810x1080" ? "/hero/poster-810.jpg" : "/hero/poster-1920.jpg"}
         >
-          {size && <source src={`/hero/hero-${size}.mp4`} type="video/mp4" />}
-          {size && <source src={`/hero/hero-${size}.webm`} type="video/webm" />}
+          {size && !still && <source src={`/hero/hero-${size}.mp4`} type="video/mp4" />}
+          {size && !still && <source src={`/hero/hero-${size}.webm`} type="video/webm" />}
         </video>
         <div className={`race ${go ? "go" : ""}`}>
           <div className="race-track">

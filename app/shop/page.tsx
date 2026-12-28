@@ -4,12 +4,12 @@ import { products } from "@/lib/products";
 
 export const metadata: Metadata = { title: "Shop" };
 
-export default async function Shop({ searchParams }: { searchParams: Promise<{ category?: string; sort?: string; price?: string }> }) {
-  const { category, sort, price } = await searchParams;
+export default async function Shop({ searchParams }: { searchParams: Promise<{ category?: string; sort?: string; price?: string; q?: string }> }) {
+  const { category, sort, price, q } = await searchParams;
   return (
     <div className="container page">
       <h1>Shop</h1>
-      <ShopBrowser key={`${category}-${sort}-${price}`} products={products} initialCategory={category} initialSort={sort} initialPrice={price} />
+      <ShopBrowser key={`${category}-${sort}-${price}-${q}`} products={products} initialCategory={category} initialSort={sort} initialPrice={price} initialQuery={q} />
     </div>
   );
 }

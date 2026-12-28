@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/AddToCart";
+import { StickyBuy } from "@/components/StickyBuy";
 import { Gallery } from "@/components/Gallery";
 import { WishButton } from "@/components/WishButton";
 import { GradeBadge } from "@/components/GradeBadge";
@@ -85,7 +86,9 @@ export default async function ProductPage({ params }: Props) {
             </div>
           )}
 
-          <AddToCart product={p} />
+          <div id="buy-main">
+            <AddToCart product={p} />
+          </div>
           <a
             className="btn btn-ghost block ask-btn"
             href={whatsappLink(`Hi! Is the ${p.brand} ${p.name}${p.color ? ` (${p.color})` : ""} still available? ${site.name} item ${p.id}`)}
@@ -135,6 +138,8 @@ export default async function ProductPage({ params }: Props) {
           </ul>
         </div>
       </div>
+
+      <StickyBuy product={p} />
 
       <section className="section">
         <div className="section-head">

@@ -71,8 +71,12 @@ export default function Home() {
             <div className="section-head deals-head">
               <div>
                 <span className="eyebrow">Flash sale</span>
-                <h2>Today&apos;s limited deals</h2>
-                <p className="muted">Discounted castings while stock lasts.</p>
+                <h2>Limited-time deals</h2>
+                <p className="muted">
+                  Sale prices end{" "}
+                  {new Date(site.flashSaleEndsAt!).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "Asia/Dhaka" })}
+                  , while stock lasts.
+                </p>
               </div>
               <Countdown to={site.flashSaleEndsAt!} />
             </div>

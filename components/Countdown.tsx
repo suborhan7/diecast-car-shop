@@ -11,8 +11,10 @@ export function Countdown({ to }: { to: string }) {
     return () => clearInterval(t);
   }, [to]);
   const s = Math.floor((left ?? 0) / 1000);
+  const days = Math.floor(s / 86400);
   const parts = [
-    [Math.floor(s / 3600), "Hrs"],
+    ...(days > 0 ? ([[days, "Days"]] as const) : []),
+    [Math.floor((s % 86400) / 3600), "Hrs"],
     [Math.floor((s % 3600) / 60), "Min"],
     [s % 60, "Sec"],
   ] as const;

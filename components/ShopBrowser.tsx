@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { carMake, ORIGINALS } from "@/lib/make";
 import { CATEGORIES, PRICE_BRACKETS } from "@/lib/site";
 import type { Product } from "@/lib/types";
 import { ProductCard } from "./ProductCard";
@@ -12,13 +13,15 @@ export function ShopBrowser({
   initialCategory,
   initialSort,
   initialPrice,
+  initialQuery,
 }: {
   products: Product[];
   initialCategory?: string;
   initialSort?: string;
   initialPrice?: string;
+  initialQuery?: string;
 }) {
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery ?? "");
   const [category, setCategory] = useState(initialCategory ?? "all");
   const [series, setSeries] = useState<string[]>([]);
   const [minGrade, setMinGrade] = useState(0);
@@ -28,6 +31,7 @@ export function ShopBrowser({
   const [price, setPrice] = useState(initialPrice ?? "all");
   const [scale, setScale] = useState("all");
   const [brands, setBrands] = useState<string[]>([]);
+  const [makes, setMakes] = useState<string[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [allSeriesOpen, setAllSeriesOpen] = useState(false);
 
@@ -36,6 +40,11 @@ export function ShopBrowser({
     [products],
   );
   const allBrands = useMemo(() => [...new Set(products.map((p) => p.brand))].sort(), [products]);
+  const allMakes = useMemo(() => {
+    const m = [...new Set(products.map(carMake))].sort();
+    // Keep the fantasy castings at the end of the list.
+    return m.includes(ORIGINALS) ? [...m.filter((x) => x !== ORIGINALS), ORIGINALS] : m;
+  }, [products]);
   const allScales = useMemo(() => [...new Set(products.map((p) => p.scale))].sort(), [products]);
   const bracket = PRICE_BRACKETS.find((b) => b.id === price);
 
@@ -48,10 +57,11 @@ export function ShopBrowser({
         (!bracket || (p.price >= bracket.min && p.price <= bracket.max)) &&
         (scale === "all" || p.scale === scale) &&
         (brands.length === 0 || brands.includes(p.brand)) &&
+        (makes.length === 0 || makes.includes(carMake(p))) &&
         p.condition.score >= minGrade &&
         (!sealedOnly || p.condition.packaging.startsWith("Sealed")) &&
         (!hideSold || (p.status !== "sold-out" && p.stock > 0)) &&
-        (!term || `${p.name} ${p.color} ${p.series} ${p.subseries ?? ""} ${p.year} ${p.brand}`.toLowerCase().includes(term)),
+        (!term || `${p.name} ${p.color} ${p.series} ${p.subseries ?? ""} ${p.year} ${p.brand} ${carMake(p)}`.toLowerCase().includes(term)),
     );
     const by: Record<Sort, (a: Product, b: Product) => number> = {
       featured: (a, b) => Number(!!b.featured) - Number(!!a.featured),
@@ -62,12 +72,13 @@ export function ShopBrowser({
       newest: (a, b) => b.year - a.year,
     };
     return [...r].sort(by[sort]);
-  }, [products, q, category, series, bracket, scale, brands, minGrade, sealedOnly, hideSold, sort]);
+  }, [products, q, category, series, bracket, scale, brands, makes, minGrade, sealedOnly, hideSold, sort]);
 
   const active =
     Number(category !== "all") +
     series.length +
     brands.length +
+    makes.length +
     Number(price !== "all") +
     Number(scale !== "all") +
     Number(minGrade > 0) +
@@ -87,6 +98,7 @@ export function ShopBrowser({
     setPrice("all");
     setScale("all");
     setBrands([]);
+    setMakes([]);
   };
 
   return (
@@ -133,6 +145,23 @@ export function ShopBrowser({
                 <span className="count">{products.filter((p) => p.brand === b).length}</span>
               </label>
             ))}
+          </div>
+        )}
+        {allMakes.length > 1 && (
+          <div className="f-sec">
+            <h4>Make</h4>
+            <div className="pills">
+              {allMakes.map((m) => (
+                <button
+                  key={m}
+                  className={`pill ${makes.includes(m) ? "on" : ""}`}
+                  aria-pressed={makes.includes(m)}
+                  onClick={() => setMakes((cur) => (cur.includes(m) ? cur.filter((x) => x !== m) : [...cur, m]))}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         <div className="f-sec">

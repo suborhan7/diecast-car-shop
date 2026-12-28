@@ -27,6 +27,8 @@ export interface Product {
   slug: string;
   name: string;
   brand: string;
+  /** Real-world car maker, e.g. "Toyota". Worked out from the name when left out. */
+  make?: string;
   category: Category;
   series: Series;
   /** Card sub-series, e.g. "HW Euro". */

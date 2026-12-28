@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { Product } from "@/lib/types";
 
 // Placeholder artwork drawn in the car's colour. Replaced automatically once
@@ -19,11 +20,34 @@ function shade(hex: string, amt: number) {
   return `rgb(${c(n >> 16)}, ${c((n >> 8) & 255)}, ${c(n & 255)})`;
 }
 
-export function CarArt({ product, className, index = 0 }: { product: Product; className?: string; index?: number }) {
+export function CarArt({
+  product,
+  className,
+  index = 0,
+  sizes = "(max-width: 720px) 50vw, (max-width: 1180px) 33vw, 300px",
+  priority = false,
+}: {
+  product: Product;
+  className?: string;
+  index?: number;
+  /** How wide the photo shows on screen, so phones get a smaller file. */
+  sizes?: string;
+  /** Load straight away (for the main photo on a product page). */
+  priority?: boolean;
+}) {
   const src = product.images[index] ?? product.images[0];
   if (src) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={`${product.brand} ${product.name}`} className={`photo ${className ?? ""}`} loading="lazy" />;
+    return (
+      <Image
+        src={src}
+        alt={`${product.brand} ${product.name}`}
+        width={1000}
+        height={1250}
+        sizes={sizes}
+        priority={priority}
+        className={`photo ${className ?? ""}`}
+      />
+    );
   }
   const id = product.id;
   return (

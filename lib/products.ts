@@ -14,6 +14,11 @@ export function getProductById(id: string) {
 export const inStock = () => products.filter((p) => p.status !== "preorder");
 export const preorders = () => products.filter((p) => p.status === "preorder");
 
+/** Preorders are accepted until the end of the closing date, Dhaka time. */
+export function preorderClosed(p: Product, now = Date.now()) {
+  return p.status === "preorder" && !!p.preorder && now > new Date(`${p.preorder.closesOn}T23:59:59+06:00`).getTime();
+}
+
 export function related(p: Product, n = 4) {
   return products
     .filter((o) => o.id !== p.id && o.status !== "sold-out")

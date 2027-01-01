@@ -38,7 +38,7 @@ export function StickyBuy({ product }: { product: Product }) {
         disabled={soldOut || full}
         onClick={() => add(product.id, 1, stock)}
       >
-        {soldOut ? "Sold out" : full ? "In your cart" : product.status === "preorder" ? "Preorder" : "Add to cart"}
+        {soldOut ? (product.status === "preorder" ? "Preorders closed" : "Sold out") : full ? "In your cart" : product.status === "preorder" ? "Preorder" : "Add to cart"}
       </button>
     </div>
   );

@@ -1,7 +1,7 @@
 import "server-only";
 import { counters, getJSON, incr, listJSON, putJSON } from "./db";
 import { orderMessage, type OrderInput, type PricedOrder } from "./order";
-import { products } from "./products";
+import { preorderClosed, products } from "./products";
 
 export type OrderStatus = "new" | "confirmed" | "shipped" | "delivered" | "cancelled";
 export type PaymentStatus = "unpaid" | "claimed" | "paid";
@@ -38,10 +38,12 @@ function newId() {
   return `BDC-${d.toISOString().slice(2, 10).replace(/-/g, "")}-${rand}`;
 }
 
-/** How many of each product are still available after active orders. */
+/** How many of each product are still available after active orders. Closed preorders count as 0. */
 export async function availability(): Promise<Record<string, number>> {
   const reserved = await counters(RESERVED);
-  return Object.fromEntries(products.map((p) => [p.id, Math.max(0, p.stock - (reserved[p.id] ?? 0))]));
+  return Object.fromEntries(
+    products.map((p) => [p.id, preorderClosed(p) ? 0 : Math.max(0, p.stock - (reserved[p.id] ?? 0))]),
+  );
 }
 
 /** Reserves stock and saves the order. Returns an error message if something sold out meanwhile. */

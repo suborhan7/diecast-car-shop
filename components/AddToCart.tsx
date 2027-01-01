@@ -13,7 +13,7 @@ export function AddToCart({ product }: { product: Product }) {
   const available = Math.max(0, stock - inCart);
   const soldOut = product.status === "sold-out" || stock <= 0;
 
-  if (soldOut) return <button className="btn btn-lg" disabled>Sold out</button>;
+  if (soldOut) return <button className="btn btn-lg" disabled>{product.status === "preorder" ? "Preorders closed" : "Sold out"}</button>;
 
   return (
     <div className="buy">

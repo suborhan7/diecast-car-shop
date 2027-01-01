@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { BD_PHONE, priceOrder, type OrderInput } from "@/lib/order";
 import { createOrder } from "@/lib/orders";
+import { tooMany, visitorKey } from "@/lib/rateLimit";
 import { PAYMENT_METHODS } from "@/lib/site";
 
 const clean = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
@@ -27,6 +28,17 @@ export async function POST(req: Request) {
 
   const priced = priceOrder(input.lines, input.area);
   if ("error" in priced) return NextResponse.json({ error: priced.error }, { status: 409 });
+
+  // Phones on the same mobile network can share an address, so the address limit is the looser one.
+  const hour = 60 * 60;
+  if (
+    (await tooMany("order-phone", input.phone.slice(-11), 3, hour)) ||
+    (await tooMany("order-visitor", await visitorKey(), 6, hour))
+  )
+    return NextResponse.json(
+      { error: "Too many orders in a short time. Please try again in an hour, or message us on WhatsApp." },
+      { status: 429 },
+    );
 
   const order = await createOrder(input, priced);
   if ("error" in order) return NextResponse.json({ error: order.error }, { status: 409 });

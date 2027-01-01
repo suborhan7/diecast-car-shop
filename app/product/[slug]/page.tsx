@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/AddToCart";
+import { LiveStock } from "@/components/LiveStock";
 import { StickyBuy } from "@/components/StickyBuy";
 import { Gallery } from "@/components/Gallery";
 import { WishButton } from "@/components/WishButton";
@@ -81,9 +82,7 @@ export default async function ProductPage({ params }: Props) {
               release is cancelled.
             </div>
           ) : (
-            <div className={`stock ${p.stock > 0 ? "ok" : "out"}`}>
-              {p.stock === 1 ? "Only 1 in stock, this exact car" : p.stock > 0 ? `${p.stock} in stock` : "Sold out"}
-            </div>
+            <LiveStock product={p} />
           )}
 
           <div id="buy-main">

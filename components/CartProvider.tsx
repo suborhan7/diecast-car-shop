@@ -30,12 +30,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [stock, setStock] = useState<Record<string, number> | null>(null);
 
-  useEffect(() => {
+  const loadStock = useCallback(() => {
     fetch("/api/stock", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((s) => s && setStock(s))
       .catch(() => {});
   }, []);
+  useEffect(loadStock, [loadStock]);
   const available = useCallback((id: string, fallback: number) => stock?.[id] ?? fallback, [stock]);
 
   useEffect(() => {
@@ -76,7 +77,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const remove = useCallback((id: string) => setLines((ls) => ls.filter((l) => l.id !== id)), []);
-  const clear = useCallback(() => setLines([]), []);
+  /** Empties the cart after an order, and reloads stock since that order just used some. */
+  const clear = useCallback(() => {
+    setLines([]);
+    loadStock();
+  }, [loadStock]);
 
   const toggleWish = useCallback((id: string) => {
     setWishlist((w) => {

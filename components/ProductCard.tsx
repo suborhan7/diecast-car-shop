@@ -4,6 +4,7 @@ import { formatDate } from "@/lib/products";
 import type { Product } from "@/lib/types";
 import { CardActions } from "./CardActions";
 import { CarArt } from "./CarArt";
+import { LastOne } from "./LiveStock";
 import { GradeBadge } from "./GradeBadge";
 import { WishButton } from "./WishButton";
 
@@ -42,7 +43,7 @@ export function ProductCard({ product }: { product: Product }) {
           <GradeBadge condition={product.condition} />
         </div>
         {product.preorder && <div className="card-ship">Arrives {formatDate(product.preorder.releaseDate)}</div>}
-        {!soldOut && product.stock === 1 && product.status !== "preorder" && <div className="card-last">Only 1 left</div>}
+        <LastOne product={product} />
         <CardActions product={product} />
       </div>
     </Link>

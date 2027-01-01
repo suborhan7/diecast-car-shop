@@ -3,9 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkPassword, clearSession, isAdmin, setSession } from "@/lib/admin";
+import { tooMany, visitorKey } from "@/lib/rateLimit";
 import { updateOrder, type OrderStatus } from "@/lib/orders";
 
 export async function login(_: unknown, form: FormData) {
+  if (await tooMany("login", await visitorKey(), 10, 15 * 60))
+    return { error: "Too many tries. Please wait 15 minutes." };
   if (!checkPassword(String(form.get("password") ?? ""))) return { error: "Wrong password." };
   await setSession();
   redirect("/admin");

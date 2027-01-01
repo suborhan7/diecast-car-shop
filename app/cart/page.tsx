@@ -8,7 +8,7 @@ import { formatDate, getProductById } from "@/lib/products";
 import { formatPrice, site } from "@/lib/site";
 
 export default function CartPage() {
-  const { lines, setQty, remove, ready } = useCart();
+  const { lines, setQty, remove, ready, available } = useCart();
   const items = lines
     .map((l) => ({ ...l, product: getProductById(l.id) }))
     .filter((l): l is typeof l & { product: NonNullable<typeof l.product> } => !!l.product);
@@ -51,7 +51,7 @@ export default function CartPage() {
                   <div className="qty">
                     <button onClick={() => setQty(p.id, qty - 1)} aria-label="Decrease">−</button>
                     <span>{qty}</span>
-                    <button onClick={() => setQty(p.id, Math.min(p.stock, qty + 1))} aria-label="Increase">+</button>
+                    <button onClick={() => setQty(p.id, Math.max(1, Math.min(available(p.id, p.stock), qty + 1)))} aria-label="Increase">+</button>
                   </div>
                 ) : (
                   <span className="muted small">One of a kind</span>

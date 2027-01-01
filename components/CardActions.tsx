@@ -16,7 +16,7 @@ export function CardActions({ product }: { product: Product }) {
   if (left <= 0)
     return (
       <div className="card-actions">
-        <button className="btn btn-sm" disabled>Sold out</button>
+        <button className="btn btn-sm" disabled>{product.status === "preorder" ? "Preorders closed" : "Sold out"}</button>
       </div>
     );
 

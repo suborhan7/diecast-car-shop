@@ -1,4 +1,4 @@
-import { getProductById } from "./products";
+import { getProductById, preorderClosed } from "./products";
 import { formatPrice, shippingFor, site, type Area, type PaymentMethod, PAYMENT_METHODS } from "./site";
 import type { Product } from "./types";
 
@@ -24,16 +24,22 @@ export type PricedOrder = {
 /** Bangladeshi mobile number: 01XXXXXXXXX, optionally prefixed with +88/88. */
 export const BD_PHONE = /^(?:\+?88)?01[3-9]\d{8}$/;
 
+/** Most cars one order can hold, so a single fake order can't reserve the whole shop. */
+export const MAX_CARS_PER_ORDER = 10;
+
 export function priceOrder(lines: OrderInput["lines"], area: Area): PricedOrder | { error: string } {
   const items: PricedOrder["items"] = [];
   for (const l of lines) {
     const product = getProductById(String(l.id));
     const qty = Math.floor(Number(l.qty));
     if (!product || !(qty > 0)) return { error: "An item in your cart is no longer available." };
+    if (preorderClosed(product)) return { error: `Sorry, preorders for ${product.name} have closed.` };
     if (product.status === "sold-out" || qty > product.stock)
       return { error: `Sorry, ${product.name} is sold out or has limited stock.` };
     items.push({ product, qty });
   }
+  if (items.reduce((n, i) => n + i.qty, 0) > MAX_CARS_PER_ORDER)
+    return { error: `You can order up to ${MAX_CARS_PER_ORDER} cars at a time. For more, please message us on WhatsApp.` };
   const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0);
   const shipping = shippingFor(subtotal, area);
   const preorderValue = items

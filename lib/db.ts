@@ -124,3 +124,20 @@ export async function counters(hashKey: string): Promise<Record<string, number>>
     return out;
   });
 }
+
+const hits = new Map<string, { n: number; until: number }>();
+
+/** Counts hits on a key that resets by itself after `seconds`. Without Redis it is kept in memory only. */
+export async function hit(key: string, seconds: number): Promise<number> {
+  if (persistent) {
+    // SET NX starts the window with its expiry, so a counter can never be left without one.
+    const out = await redis([["SET", key, 0, "EX", seconds, "NX"], ["INCR", key]]);
+    return Number(out[1]);
+  }
+  const now = Date.now();
+  for (const [k, v] of hits) if (v.until <= now) hits.delete(k);
+  const entry = hits.get(key) ?? { n: 0, until: now + seconds * 1000 };
+  entry.n++;
+  hits.set(key, entry);
+  return entry.n;
+}
